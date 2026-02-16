@@ -39,8 +39,10 @@ void parse_arguments(int argc, char **argv, Config *conf) {
             i -= 1; // re-evaluate current index after shift
         }
     }
+    
     static struct option long_options[] = {
-        {"pps", required_argument, 0, 'p'},
+        {"pps", required_argument, 0, 'P'},
+        {"port", required_argument, 0, 'p'},
         {"interface", required_argument, 0, 'i'},
         {"src-mac", required_argument, 0, 'M'},
         {"dst-mac", required_argument, 0, 'D'},
@@ -50,21 +52,24 @@ void parse_arguments(int argc, char **argv, Config *conf) {
         {"syn", no_argument, 0, 'S'},
         {"target", required_argument, 0, 't'},
         {"cores", required_argument, 0, 'c'},
+        {"rand-source", no_argument, 0, 'r'},
         {"help", no_argument, 0, 'h'},
         {0, 0, 0, 0}
     };
 
-    while ((c = getopt_long(argc, argv, "i:t:c:123SFp:M:D:h", long_options, NULL)) != -1) {
+    while ((c = getopt_long(argc, argv, "i:t:c:p:P:M:D:123SFrh", long_options, NULL)) != -1) {
         switch (c) {
             case 'i': strncpy(conf->interface, optarg, 15); conf->interface[15] = '\0'; break;
             case 't': strncpy(conf->dst_ip, optarg, 15); conf->dst_ip[15] = '\0'; break;
             case 'c': conf->cores = atoi(optarg); break;
+            case 'p': conf->dst_port = (uint16_t)atoi(optarg); break;
+            case 'P': conf->pps_limit = strtoull(optarg, NULL, 10); break;
             case '1': conf->mode = 1; break;
             case '2': conf->mode = 2; break;
             case '3': conf->mode = 3; break;
             case 'S': conf->syn = true; break;
             case 'F': conf->fin = true; break;
-            case 'p': conf->pps_limit = strtoull(optarg, NULL, 10); break;
+            case 'r': conf->rand_source = true; break;
             case 'M': /* src-mac */ if (parse_mac(optarg, conf->src_mac) != 0) {
                            fprintf(stderr, "Invalid src-mac '%s'\n", optarg); exit(1);} break;
             case 'D': /* dst-mac */ if (parse_mac(optarg, conf->dst_mac) != 0) {
@@ -78,6 +83,11 @@ void parse_arguments(int argc, char **argv, Config *conf) {
     if (strlen(conf->interface) == 0 || strlen(conf->dst_ip) == 0) {
         fprintf(stderr, "Error: Interface and Target are required.\n");
         print_usage();
+        exit(1);
+    }
+    
+    if (conf->mode == 4 && conf->dst_port == 0) {
+        fprintf(stderr, "Error: Port is required for THF mode.\n");
         exit(1);
     }
 }
